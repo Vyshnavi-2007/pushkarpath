@@ -2,8 +2,30 @@ import { io } from 'socket.io-client';
 
 let socketInstance = null;
 
+function isStaticHost() {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return (
+    host.endsWith('.netlify.app') ||
+    host.endsWith('.netlify.live') ||
+    host.endsWith('.vercel.app')
+  );
+}
+
 export function getSocket() {
   if (!socketInstance) {
+    if (isStaticHost()) {
+      // Static hosts (Netlify / Vercel) have no Socket.IO server; return a lightweight no-op stub.
+      socketInstance = {
+        connected: false,
+        on: () => {},
+        off: () => {},
+        emit: () => {},
+        disconnect: () => {},
+      };
+      return socketInstance;
+    }
+
     const token = sessionStorage.getItem('pushkarpath_token');
     
     socketInstance = io(window.location.origin, {
@@ -11,7 +33,7 @@ export function getSocket() {
       transports: ['websocket', 'polling'],
       autoConnect: true,
       reconnection: true,
-      reconnectionAttempts: 15,
+      reconnectionAttempts: 3,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       auth: {

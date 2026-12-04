@@ -9,7 +9,13 @@ import { FALLBACK_GHATS, FALLBACK_LOTS } from './staticData';
 const BASE_URL = '';
 
 // In-memory simulation state for offline / static environments
-let staticLots = [...FALLBACK_LOTS];
+let staticLots = FALLBACK_LOTS.map((l) => ({ ...l }));
+let staticStaff = [
+  { staffId: 'VOL-01', name: 'Volunteer Ramesh', role: 'staff', kind: 'volunteer', assignedLot: 'PKG-01', assignedPoint: 'ENTRY', active: true },
+  { staffId: 'VOL-02', name: 'Volunteer Lakshmi', role: 'staff', kind: 'volunteer', assignedLot: 'KTL-01', assignedPoint: 'EXIT', active: true },
+  { staffId: 'ADMIN-01', name: 'Central Control Admin', role: 'admin', kind: 'official', assignedLot: 'PKG-01', assignedPoint: 'ENTRY', active: true },
+];
+let staticAuditLogs = [];
 
 function getStaticFallback(endpoint, options = {}) {
   const url = endpoint.split('?')[0];
@@ -30,10 +36,87 @@ function getStaticFallback(endpoint, options = {}) {
   if (url === '/api/lots') {
     return staticLots;
   }
+  if (url.startsWith('/api/lots/') && url.endsWith('/toggle-status')) {
+    const code = decodeURIComponent(url.replace('/api/lots/', '').replace('/toggle-status', ''));
+    const lot = staticLots.find((l) => l.code === code);
+    if (lot) {
+      lot.status = lot.status === 'open' ? 'closed' : 'open';
+      return { ...lot };
+    }
+    return {};
+  }
+  if (url.startsWith('/api/lots/') && url.endsWith('/correct')) {
+    const code = decodeURIComponent(url.replace('/api/lots/', '').replace('/correct', ''));
+    const body = options.body ? JSON.parse(options.body) : {};
+    const lot = staticLots.find((l) => l.code === code);
+    if (lot) {
+      lot.occupied = Math.max(0, Math.min(lot.capacity, Number(body.actualCount) || 0));
+      staticAuditLogs.unshift({
+        _id: `aud-${Date.now()}`,
+        action: 'OCCUPANCY_CORRECTION',
+        target: lot.code,
+        reason: body.reason || 'Manual count adjustment',
+        createdAt: new Date().toISOString(),
+      });
+      return { success: true, lot: { ...lot } };
+    }
+    return {};
+  }
   if (url.startsWith('/api/lots/')) {
     const code = decodeURIComponent(url.replace('/api/lots/', '').split('/')[0]);
     const lot = staticLots.find((l) => l.code === code) || staticLots[0];
     return lot;
+  }
+  if (url === '/api/admin/overview') {
+    const totalCapacity = staticLots.reduce((sum, l) => sum + (l.capacity || 0), 0);
+    const vehiclesParked = staticLots.reduce((sum, l) => sum + (l.occupied || 0), 0);
+    const lotsOpen = staticLots.filter((l) => l.status !== 'closed').length;
+    const lotsClosed = staticLots.length - lotsOpen;
+    const fullestLots = [...staticLots]
+      .sort((a, b) => (b.occupied / (b.capacity || 1)) - (a.occupied / (a.capacity || 1)))
+      .slice(0, 5);
+    return {
+      totalCapacity,
+      vehiclesParked,
+      freeSpaces: Math.max(0, totalCapacity - vehiclesParked),
+      lotsOpen,
+      lotsClosed,
+      activeStaff: staticStaff.filter((s) => s.active !== false).length,
+      todayStats: { entries: 4120, exits: 2890, refusals: 145 },
+      crowdPressureGhats: FALLBACK_GHATS.slice(0, 5).map((g, i) => ({
+        name: g.name,
+        nameTe: g.nameTe,
+        pressure: [85, 72, 64, 55, 42][i] || 50,
+        level: i === 0 ? 'High' : i < 3 ? 'Moderate' : 'Normal',
+        color: i === 0 ? '#ef4444' : i < 3 ? '#f59e0b' : '#10b981',
+      })),
+      fullestLots,
+    };
+  }
+  if (url === '/api/admin/demo/load-occupancy') {
+    staticLots.forEach((l, idx) => {
+      l.occupied = Math.round((l.capacity || 200) * (0.35 + ((idx * 17) % 55) / 100));
+    });
+    return { success: true };
+  }
+  if (url === '/api/admin/demo/reset') {
+    staticLots.forEach((l) => { l.occupied = 0; });
+    return { success: true };
+  }
+  if (url === '/api/staff') {
+    if (options.method === 'POST' && options.body) {
+      const body = JSON.parse(options.body);
+      const created = { ...body, active: true };
+      staticStaff.push(created);
+      return created;
+    }
+    return staticStaff;
+  }
+  if (url === '/api/logs/audit') {
+    return { logs: staticAuditLogs, auditLogs: staticAuditLogs };
+  }
+  if (url === '/api/sim/state') {
+    return null;
   }
   if (url === '/api/config') {
     return {
