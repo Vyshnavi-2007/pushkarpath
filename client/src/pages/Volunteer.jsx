@@ -55,6 +55,18 @@ export default function Volunteer() {
         if (res.lot) {
           setLot((prev) => ({ ...prev, ...res.lot }));
         }
+        setRecentScans((prev) => [
+          {
+            id: `scan-${Date.now()}`,
+            type: 'ENTRY',
+            point: 'entry',
+            lotCode: selectedLotCode,
+            vehicleNo: 'DEMO-GATE',
+            reason: 'Volunteer Gate IN Scan',
+            timestamp: new Date().toISOString(),
+          },
+          ...(Array.isArray(prev) ? prev : []).slice(0, 9),
+        ]);
         setInResultMsg({ success: true, text: `✓ IN recorded: ${occ}/${cap} occupied` });
       } catch (err) {
         setInResultMsg({ success: false, text: err.message || 'Refused to record IN scan' });
@@ -71,6 +83,18 @@ export default function Volunteer() {
         if (res.lot) {
           setLot((prev) => ({ ...prev, ...res.lot }));
         }
+        setRecentScans((prev) => [
+          {
+            id: `scan-${Date.now()}`,
+            type: 'EXIT',
+            point: 'exit',
+            lotCode: selectedLotCode,
+            vehicleNo: 'DEMO-GATE',
+            reason: 'Volunteer Gate OUT Scan',
+            timestamp: new Date().toISOString(),
+          },
+          ...(Array.isArray(prev) ? prev : []).slice(0, 9),
+        ]);
         setOutResultMsg({ success: true, text: `✓ OUT recorded: ${occ}/${cap} occupied` });
       } catch (err) {
         setOutResultMsg({ success: false, text: err.message || 'Refused to record OUT scan' });
@@ -98,10 +122,10 @@ export default function Volunteer() {
         api.lots.getPilgrims(lotCode).catch(() => []),
         api.scans.getRecent(lotCode).catch(() => []),
       ]);
-      setLot(lotData);
-      setPosters(postersData);
-      setCheckedInPilgrims(pilgrimsData || []);
-      setRecentScans(scansData || []);
+      setLot(lotData && lotData.code ? lotData : null);
+      setPosters(postersData && postersData.inPoster ? postersData : null);
+      setCheckedInPilgrims(Array.isArray(pilgrimsData) ? pilgrimsData : []);
+      setRecentScans(Array.isArray(scansData) ? scansData : []);
     } catch (err) {
       console.warn('Failed to fetch lot data:', err);
     } finally {
@@ -117,7 +141,7 @@ export default function Volunteer() {
       if (!newScan.lotCode || newScan.lotCode === selectedLotCode) {
         setRecentScans((prev) => [newScan, ...prev.slice(0, 9)]);
         api.lots.getByCode(selectedLotCode).then((l) => setLot(l)).catch(() => {});
-        api.lots.getPilgrims(selectedLotCode).then((p) => setCheckedInPilgrims(p || [])).catch(() => {});
+        api.lots.getPilgrims(selectedLotCode).then((p) => setCheckedInPilgrims(Array.isArray(p) ? p : [])).catch(() => {});
       }
     });
 

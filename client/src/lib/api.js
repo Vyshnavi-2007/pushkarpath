@@ -34,7 +34,38 @@ function getStaticFallback(endpoint, options = {}) {
     return FALLBACK_GHATS.find((g) => g.code === code) || FALLBACK_GHATS[0];
   }
   if (url === '/api/lots') {
+    if (options.method === 'POST' && options.body) {
+      const body = JSON.parse(options.body);
+      const created = {
+        ...body,
+        occupied: body.occupied ?? 0,
+        status: body.status || 'open',
+        location: body.location || { lat: Number(body.lat) || 17.0041, lng: Number(body.lng) || 81.7762 },
+      };
+      staticLots.unshift(created);
+      return created;
+    }
     return staticLots;
+  }
+  if (url.startsWith('/api/lots/') && url.endsWith('/pilgrims')) {
+    const code = decodeURIComponent(url.replace('/api/lots/', '').replace('/pilgrims', ''));
+    try {
+      const storedCheckin = sessionStorage.getItem('pushkarpath_active_checkin');
+      if (storedCheckin) {
+        const parsed = JSON.parse(storedCheckin);
+        if (parsed && parsed.lotCode === code) {
+          return [
+            {
+              _id: 'demo-pilgrim-1',
+              phone: '9876543210',
+              name: 'Pilgrim Devotee',
+              activeCheckin: parsed,
+            },
+          ];
+        }
+      }
+    } catch (e) {}
+    return [];
   }
   if (url.startsWith('/api/lots/') && url.endsWith('/toggle-status')) {
     const code = decodeURIComponent(url.replace('/api/lots/', '').replace('/toggle-status', ''));
@@ -123,6 +154,23 @@ function getStaticFallback(endpoint, options = {}) {
     }
     return staticStaff;
   }
+  if (url.startsWith('/api/staff/') && url.endsWith('/toggle')) {
+    const sid = decodeURIComponent(url.replace('/api/staff/', '').replace('/toggle', ''));
+    const member = staticStaff.find((s) => s.staffId === sid);
+    if (member) member.active = !member.active;
+    return member || { success: true };
+  }
+  if (url.startsWith('/api/staff/') && url.endsWith('/reset-passcode')) {
+    return { success: true };
+  }
+  if (url.startsWith('/api/staff/')) {
+    const sid = decodeURIComponent(url.replace('/api/staff/', '').split('/')[0]);
+    const member = staticStaff.find((s) => s.staffId === sid);
+    if (options.method === 'PUT' && options.body && member) {
+      Object.assign(member, JSON.parse(options.body));
+    }
+    return member || {};
+  }
   if (url === '/api/logs/audit') {
     return { logs: staticAuditLogs, auditLogs: staticAuditLogs };
   }
@@ -174,15 +222,17 @@ function getStaticFallback(endpoint, options = {}) {
   }
   if (url === '/api/auth/staff/login') {
     const body = options.body ? JSON.parse(options.body) : {};
+    const sid = String(body.staffId || 'VOL-01').trim().toUpperCase();
+    const isAdminUser = sid.startsWith('ADM');
     return {
       token: 'demo-staff-token-pushkar2027',
       user: {
-        staffId: body.staffId || 'VOL-01',
-        name: body.staffId === 'ADMIN-01' ? 'Central Control Admin' : 'Volunteer Ramesh',
-        role: body.staffId === 'ADMIN-01' ? 'admin' : 'staff',
-        kind: 'volunteer',
-        assignedLot: 'PKG-01',
-        assignment: { lotCode: 'PKG-01', point: 'entry' }
+        staffId: sid,
+        name: isAdminUser ? 'Parking Control Admin' : sid === 'VOL-02' ? 'Volunteer Lakshmi' : 'Volunteer Ramesh',
+        role: isAdminUser ? 'admin' : 'staff',
+        kind: isAdminUser ? 'official' : 'volunteer',
+        assignedLot: sid === 'VOL-02' ? 'KTL-01' : 'PKG-01',
+        assignment: { lotCode: sid === 'VOL-02' ? 'KTL-01' : 'PKG-01', point: sid === 'VOL-02' ? 'exit' : 'entry' }
       }
     };
   }
