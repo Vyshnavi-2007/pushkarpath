@@ -103,7 +103,23 @@ export default function Pilgrim() {
   const [ghats, setGhats] = useState([]);
   const [lots, setLots] = useState([]);
   const [destinations, setDestinations] = useState([]);
-  const [activeCheckin, setActiveCheckin] = useState(null);
+  const [activeCheckin, setActiveCheckin] = useState(() => {
+    try {
+      const stored = sessionStorage.getItem('pushkarpath_active_checkin');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && parsed.lotCode) return parsed;
+      }
+      const savedJourney = JSON.parse(sessionStorage.getItem(JOURNEY_STORAGE_KEY) || '{}');
+      if (savedJourney.lotCode && !savedJourney.returnCompleted) {
+        return {
+          lotCode: savedJourney.lotCode,
+          enteredAt: savedJourney.enteredAt || new Date().toISOString(),
+        };
+      }
+    } catch (e) {}
+    return null;
+  });
   const [config, setConfig] = useState({ demoMode: true, shuttleIntervalMin: 5 });
   const [ghatParkingLots, setGhatParkingLots] = useState([]);
   const [loadingGhatParking, setLoadingGhatParking] = useState(false);
@@ -169,7 +185,10 @@ export default function Pilgrim() {
       if (checkin && checkin.lotCode) {
         setActiveCheckin(checkin);
         setSelectedLotCode(checkin.lotCode);
-        updateJourney({ lotCode: checkin.lotCode, lastParkedLotCode: checkin.lotCode });
+        try {
+          sessionStorage.setItem('pushkarpath_active_checkin', JSON.stringify(checkin));
+        } catch (e) {}
+        updateJourney({ lotCode: checkin.lotCode, lastParkedLotCode: checkin.lotCode, returnCompleted: false });
       }
     });
 
@@ -537,6 +556,7 @@ export default function Pilgrim() {
   const handleResetJourney = () => {
     try {
       sessionStorage.removeItem(JOURNEY_STORAGE_KEY);
+      sessionStorage.removeItem('pushkarpath_active_checkin');
     } catch (e) {}
     setJourneyState({
       step: 1,
@@ -2148,19 +2168,28 @@ export default function Pilgrim() {
         lotCode={selectedLotCode || activeCheckin?.lotCode || 'PKG-01'}
         onScanSuccess={(res) => {
           if (scanModalMode === 'in') {
-            setActiveCheckin({
-              lotCode: res.lotCode,
-              enteredAt: new Date().toISOString(),
-            });
+            const parkedCode = res?.lotCode || selectedLotCode || 'PKG-01';
+            const enteredAt = res?.enteredAt || new Date().toISOString();
+            const checkinData = { lotCode: parkedCode, enteredAt };
+            setActiveCheckin(checkinData);
+            setSelectedLotCode(parkedCode);
+            try {
+              sessionStorage.setItem('pushkarpath_active_checkin', JSON.stringify(checkinData));
+            } catch (e) {}
             updateJourney({
               step: 2,
-              lotCode: res.lotCode,
-              lastParkedLotCode: res.lotCode,
+              lotCode: parkedCode,
+              lastParkedLotCode: parkedCode,
+              returnCompleted: false,
+              enteredAt,
             });
             showShuttleNotification(config.shuttleIntervalMin);
           } else {
+            try {
+              sessionStorage.removeItem('pushkarpath_active_checkin');
+            } catch (e) {}
             setActiveCheckin(null);
-            updateJourney({ step: 3 });
+            updateJourney({ step: 3, lotCode: null });
           }
         }}
       />

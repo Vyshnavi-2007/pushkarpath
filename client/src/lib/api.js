@@ -138,6 +138,13 @@ function getStaticFallback(endpoint, options = {}) {
   }
   if (url === '/api/scan/me') {
     try {
+      const storedCheckin = sessionStorage.getItem('pushkarpath_active_checkin');
+      if (storedCheckin) {
+        const parsed = JSON.parse(storedCheckin);
+        if (parsed && parsed.lotCode) {
+          return { activeCheckin: parsed };
+        }
+      }
       const journey = JSON.parse(sessionStorage.getItem('pushkarpath_journey') || '{}');
       if (journey.lotCode && !journey.returnCompleted) {
         return {
@@ -218,29 +225,39 @@ function getStaticFallback(endpoint, options = {}) {
       targetLot.occupied = Math.max(0, (targetLot.occupied || 0) - 1);
     }
 
-    // Keep journey storage updated
+    // Keep journey and active checkin storage updated
+    const nowIso = new Date().toISOString();
     try {
       const journey = JSON.parse(sessionStorage.getItem('pushkarpath_journey') || '{}');
       if (dir === 'in') {
+        sessionStorage.setItem('pushkarpath_active_checkin', JSON.stringify({
+          lotCode: targetLot.code,
+          enteredAt: nowIso
+        }));
         sessionStorage.setItem('pushkarpath_journey', JSON.stringify({
           ...journey,
           step: 2,
           lotCode: targetLot.code,
           lastParkedLotCode: targetLot.code,
-          enteredAt: new Date().toISOString()
+          returnCompleted: false,
+          enteredAt: nowIso
         }));
       } else {
+        sessionStorage.removeItem('pushkarpath_active_checkin');
         sessionStorage.setItem('pushkarpath_journey', JSON.stringify({
           ...journey,
-          step: 3
+          step: 3,
+          lotCode: null
         }));
       }
     } catch (e) {}
 
     return {
       success: true,
+      point: dir,
       message: `${dir === 'in' ? 'Check-in entry' : 'Check-out exit'} recorded successfully`,
       lotCode: targetLot.code,
+      enteredAt: nowIso,
       lot: { ...targetLot }
     };
   }

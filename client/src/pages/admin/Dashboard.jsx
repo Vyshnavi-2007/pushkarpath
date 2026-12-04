@@ -276,129 +276,65 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Crowd Pressure & Fullest Lots Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Left: Crowd Pressure per Ghat */}
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-stone-200 p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-              <div>
-                <h2 className="font-heading font-bold text-base sm:text-lg text-stone-900">
-                  Crowd Pressure per Ghat
-                </h2>
-                <p className="text-xs text-stone-500">Dynamic crowd load estimation across ghat precincts</p>
-              </div>
-              <Link to="/admin/ghats" className="text-xs font-semibold text-teal hover:underline flex items-center gap-1">
-                <span>All Ghats</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+        {/* Fullest Parking Grounds */}
+        <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+            <div>
+              <h2 className="font-heading font-bold text-base sm:text-lg text-stone-900">
+                Top 5 Fullest Parking Grounds
+              </h2>
+              <p className="text-xs text-stone-500">Priority grounds requiring traffic police diversion</p>
             </div>
-
-            <div className="space-y-4 pt-1">
-              {(overview?.crowdPressureGhats || overview?.crowdPressure || []).map((ghat, idx) => {
-                const name = ghat.name || ghat.ghatName || 'Ghat';
-                const nameTe = ghat.nameTe || ghat.ghatNameTe || '';
-                const pressure = Math.min(100, Math.max(0, Number(ghat.pressure ?? ghat.occupancyPct ?? 0)));
-                const level =
-                  ghat.level ||
-                  ghat.indicator ||
-                  (pressure >= 90 ? 'Critical' : pressure >= 75 ? 'High' : pressure >= 50 ? 'Moderate' : 'Low');
-                const color =
-                  ghat.color ||
-                  (pressure >= 90 ? '#ef4444' : pressure >= 75 ? '#f97316' : pressure >= 50 ? '#f59e0b' : '#10b981');
-
-                return (
-                  <div key={ghat.ghatCode || idx} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-bold text-stone-900 font-heading">{name}</span>{' '}
-                        {nameTe && (
-                          <span className="text-teal font-medium font-heading">({nameTe})</span>
-                        )}
-                      </div>
-                      <span className="font-semibold" style={{ color }}>
-                        {pressure}% ({level})
-                      </span>
-                    </div>
-                    <div className="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden border border-stone-200">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${pressure}%`,
-                          backgroundColor: color,
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-              {!loading && (overview?.crowdPressureGhats || overview?.crowdPressure || []).length === 0 && (
-                <div className="text-xs text-stone-400 py-6 text-center">
-                  No ghat crowd telemetry available yet.
-                </div>
-              )}
-            </div>
+            <Link to="/admin/lots" className="text-xs font-semibold text-maroon hover:underline flex items-center gap-1">
+              <span>View All {overview?.totalLots ?? 36}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
-          {/* Right: Top 5 Fullest Lots */}
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-stone-200 p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-              <div>
-                <h2 className="font-heading font-bold text-base sm:text-lg text-stone-900">
-                  Top 5 Fullest Parking Grounds
-                </h2>
-                <p className="text-xs text-stone-500">Priority grounds requiring traffic police diversion</p>
-              </div>
-              <Link to="/admin/lots" className="text-xs font-semibold text-maroon hover:underline flex items-center gap-1">
-                <span>View All 54</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            {overview?.fullestLots?.map((lot) => {
+              const occ = lot.occupied || 0;
+              const cap = lot.capacity || 100;
+              const pct = Math.min(100, Math.round((occ / cap) * 100));
 
-            <div className="space-y-4 pt-1">
-              {overview?.fullestLots?.map((lot) => {
-                const occ = lot.occupied || 0;
-                const cap = lot.capacity || 100;
-                const pct = Math.min(100, Math.round((occ / cap) * 100));
+              let barColor = '#10b981';
+              if (pct >= 90) barColor = '#ef4444';
+              else if (pct >= 70) barColor = '#f59e0b';
 
-                let barColor = '#10b981';
-                if (pct >= 90) barColor = '#ef4444';
-                else if (pct >= 70) barColor = '#f59e0b';
-
-                return (
-                  <div key={lot.code} className="p-3 bg-stone-50 rounded-xl border border-stone-200/80 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-stone-200 text-stone-800">
-                          {lot.code}
-                        </span>
-                        <span className="font-bold text-stone-900 font-heading">{lot.name}</span>
-                      </div>
-                      <div className="text-right">
-                        <span className="font-semibold text-stone-800">{occ} / {cap}</span>{' '}
-                        <span className="text-stone-500">({pct}%)</span>
-                      </div>
+              return (
+                <div key={lot.code} className="p-3 bg-stone-50 rounded-xl border border-stone-200/80 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-stone-200 text-stone-800">
+                        {lot.code}
+                      </span>
+                      <span className="font-bold text-stone-900 font-heading">{lot.name}</span>
                     </div>
-
-                    <div className="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{ width: `${pct}%`, backgroundColor: barColor }}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-stone-500 pt-0.5">
-                      <span>{lot.sector}</span>
-                      <Link
-                        to={`/admin/lots/${lot.code}/correct`}
-                        className="text-maroon font-semibold hover:underline"
-                      >
-                        Correct Count &rarr;
-                      </Link>
+                    <div className="text-right">
+                      <span className="font-semibold text-stone-800">{occ} / {cap}</span>{' '}
+                      <span className="text-stone-500">({pct}%)</span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{ width: `${pct}%`, backgroundColor: barColor }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] text-stone-500 pt-0.5">
+                    <span>{lot.sector}</span>
+                    <Link
+                      to={`/admin/lots/${lot.code}/correct`}
+                      className="text-maroon font-semibold hover:underline"
+                    >
+                      Correct Count &rarr;
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 

@@ -467,23 +467,33 @@ export default function Navigate() {
     };
   }, []);
 
-  const handleScanSuccess = () => {
+  const handleScanSuccess = (res) => {
     setIsScanModalOpen(false);
     sessionStorage.setItem('pushkarpath_shuttle_toast', '1');
     sessionStorage.setItem('pushkarpath_walk_route', '1');
     try {
       const saved = JSON.parse(sessionStorage.getItem('pushkarpath_journey') || '{}');
       if (nextAction === 'scan-out') {
+        sessionStorage.removeItem('pushkarpath_active_checkin');
         sessionStorage.setItem('pushkarpath_journey', JSON.stringify({
           ...saved,
-          step: 3
+          step: 3,
+          lotCode: null
         }));
       } else {
+        const parkedCode = res?.lotCode || target.lotCode || saved.lotCode || 'PKG-01';
+        const enteredAt = res?.enteredAt || new Date().toISOString();
+        sessionStorage.setItem('pushkarpath_active_checkin', JSON.stringify({
+          lotCode: parkedCode,
+          enteredAt
+        }));
         sessionStorage.setItem('pushkarpath_journey', JSON.stringify({
           ...saved,
           step: 2,
-          lotCode: target.lotCode || saved.lotCode || 'PKG-01',
-          lastParkedLotCode: target.lotCode || saved.lotCode || 'PKG-01'
+          lotCode: parkedCode,
+          lastParkedLotCode: parkedCode,
+          returnCompleted: false,
+          enteredAt
         }));
       }
     } catch (e) {}
