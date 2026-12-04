@@ -492,6 +492,7 @@ export default function Navigate() {
           step: 2,
           lotCode: parkedCode,
           lastParkedLotCode: parkedCode,
+          parked: true,
           returnCompleted: false,
           enteredAt
         }));

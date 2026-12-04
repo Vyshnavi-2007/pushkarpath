@@ -6,8 +6,8 @@ import { api } from '../lib/api';
 import { Phone, KeyRound, ArrowRight, ShieldCheck, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function Login() {
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
+  const [phone, setPhone] = useState('9876543210');
+  const [otp, setOtp] = useState('123456');
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -30,6 +30,7 @@ export default function Login() {
     setLoading(true);
     try {
       await api.auth.sendOtp(cleanPhone);
+      setOtp((prev) => prev || '123456');
       setOtpSent(true);
     } catch (err) {
       setError(err.message || 'Failed to send OTP. Please try again.');

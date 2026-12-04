@@ -45,7 +45,6 @@ export default function Layout({ children }) {
       return [
         { label: 'Overview', path: '/admin', icon: Activity, end: true },
         { label: 'Lots', path: '/admin/lots', icon: MapPin },
-        { label: 'Ghats', path: '/admin/ghats', icon: Compass },
         { label: 'Staff', path: '/admin/staff', icon: Users },
         { label: 'Scans', path: '/admin/scans', icon: QrCode },
         { label: 'Simulation', path: '/admin/simulation', icon: FileText },
@@ -127,7 +126,7 @@ export default function Layout({ children }) {
                     </div>
                     <div className="text-[10px] text-turmeric font-medium">
                       {role === 'admin'
-                        ? 'Nodal Officer / Admin'
+                        ? 'Parking Admin'
                         : kind === 'volunteer'
                         ? `Volunteer (${user?.assignedLot || 'Core'})`
                         : kind === 'police'

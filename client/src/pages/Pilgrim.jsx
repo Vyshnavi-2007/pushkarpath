@@ -188,7 +188,7 @@ export default function Pilgrim() {
         try {
           sessionStorage.setItem('pushkarpath_active_checkin', JSON.stringify(checkin));
         } catch (e) {}
-        updateJourney({ lotCode: checkin.lotCode, lastParkedLotCode: checkin.lotCode, returnCompleted: false });
+        updateJourney({ lotCode: checkin.lotCode, lastParkedLotCode: checkin.lotCode, parked: true, returnCompleted: false });
       }
     });
 
@@ -671,31 +671,44 @@ export default function Pilgrim() {
 
               <ArrowRight className="w-3.5 h-3.5 text-stone-300" />
 
-              <button
-                type="button"
-                onClick={() => updateJourney({ step: 2 })}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-                  journeyState.step === 2
-                    ? 'bg-maroon text-white shadow-xs ring-2 ring-maroon/30'
-                    : activeCheckin
-                    ? 'bg-maroon/10 text-maroon hover:bg-maroon/20'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
-                    journeyState.step === 2 ? 'bg-white text-maroon' : 'bg-maroon/20 text-maroon'
-                  }`}
-                >
-                  {activeCheckin ? <Check className="w-3.5 h-3.5" /> : '2'}
-                </div>
-                <span>2. Park</span>
-                {activeCheckin && (
-                  <span className="hidden sm:inline text-[11px] opacity-80 font-normal">
-                    (Parked)
-                  </span>
-                )}
-              </button>
+              {(() => {
+                const hasParked = Boolean(activeCheckin || journeyState.parked || journeyState.lastParkedLotCode);
+                return (
+                  <button
+                    type="button"
+                    onClick={() => updateJourney({ step: 2 })}
+                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                      journeyState.step === 2
+                        ? 'bg-maroon text-white shadow-xs ring-2 ring-maroon/30'
+                        : hasParked
+                        ? 'bg-maroon/10 text-maroon hover:bg-maroon/20'
+                        : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                        journeyState.step === 2
+                          ? 'bg-white text-maroon'
+                          : hasParked
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-maroon/20 text-maroon'
+                      }`}
+                    >
+                      {hasParked ? <Check className="w-3.5 h-3.5" /> : '2'}
+                    </div>
+                    <span>2. Park</span>
+                    {activeCheckin ? (
+                      <span className="hidden sm:inline text-[11px] opacity-80 font-normal">
+                        (Parked)
+                      </span>
+                    ) : hasParked ? (
+                      <span className="hidden sm:inline text-[11px] opacity-80 font-normal">
+                        (Done ✓)
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })()}
 
               <ArrowRight className="w-3.5 h-3.5 text-stone-300" />
 
@@ -1556,7 +1569,7 @@ export default function Pilgrim() {
                     Step 3: Plan Your Return
                   </h2>
                   <p className="text-[11px] text-stone-500">
-                    Walk to vehicle, scan OUT, and navigate safely out of Rajahmundry.
+                    Scan OUT at the gate and navigate safely out of Rajahmundry.
                   </p>
                 </div>
                 <button
@@ -1605,13 +1618,13 @@ export default function Pilgrim() {
                 </div>
               )}
 
-              {/* 1. Walk to my vehicle & 2. Scan OUT */}
+              {/* 1. Scan OUT at Gate */}
               {activeCheckin ? (
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
                       <h4 className="font-bold text-xs sm:text-sm text-stone-900">
-                        1. Walk to Your Vehicle
+                        1. Gate Exit Check-out
                       </h4>
                       <p className="text-[11px] text-stone-600 mt-0.5">
                         Parked at: <strong>{activeCheckin.lotCode}</strong>
@@ -1622,34 +1635,7 @@ export default function Pilgrim() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const targetLot = lots.find((l) => l.code === activeCheckin.lotCode);
-                        if (targetLot) handleFetchRoute(targetLot, 'walking');
-                      }}
-                      className="py-2 px-3 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
-                    >
-                      <Footprints className="w-3.5 h-3.5 text-teal" />
-                      <span>Route Walk</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const targetLot = lots.find((l) => l.code === activeCheckin.lotCode);
-                        if (targetLot) handleLaunchNavigation(targetLot, 'walking', 'scan-out');
-                      }}
-                      className="py-2 px-3 bg-teal hover:bg-teal-dark text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5"
-                    >
-                      <Navigation className="w-3.5 h-3.5" />
-                      <span>Navigate Walk</span>
-                    </button>
-                  </div>
-
-                  {/* 2. Scan OUT */}
-                  <div className="pt-2 border-t border-amber-200/60">
+                  <div>
                     <button
                       type="button"
                       onClick={() => {
@@ -1659,7 +1645,7 @@ export default function Pilgrim() {
                       className="w-full py-2.5 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-colors"
                     >
                       <QrCode className="w-4 h-4" />
-                      <span>2. Scan OUT QR at Gate (Frees Space)</span>
+                      <span>Scan OUT QR at Gate (Frees Space)</span>
                     </button>
                   </div>
                 </div>
@@ -1679,11 +1665,11 @@ export default function Pilgrim() {
                 </div>
               )}
 
-              {/* 3. Choose Destination */}
+              {/* 2. Choose Destination */}
               <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-stone-800 flex items-center gap-1">
-                    <Building2 className="w-3.5 h-3.5 text-maroon" /> 3. Destination City
+                    <Building2 className="w-3.5 h-3.5 text-maroon" /> 2. Destination City
                   </span>
                   {returnSourceLot && (
                     <span className="text-[11px] font-mono px-2 py-0.5 bg-stone-100 rounded text-stone-700">
@@ -2086,7 +2072,15 @@ export default function Pilgrim() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleLaunchNavigation(activeRoute.target, routeMode)}
+                      onClick={() => {
+                        const targetNext =
+                          activeRoute.target?.capacity !== undefined || activeRoute.target?.nearestGhat
+                            ? 'scan-in'
+                            : activeRoute.target?.highway || activeRoute.target?.distanceKm
+                            ? 'return-home'
+                            : 'at-ghat';
+                        handleLaunchNavigation(activeRoute.target, routeMode, targetNext);
+                      }}
                       className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-xs"
                     >
                       <span>Navigate</span>
@@ -2180,6 +2174,7 @@ export default function Pilgrim() {
               step: 2,
               lotCode: parkedCode,
               lastParkedLotCode: parkedCode,
+              parked: true,
               returnCompleted: false,
               enteredAt,
             });
@@ -2189,7 +2184,7 @@ export default function Pilgrim() {
               sessionStorage.removeItem('pushkarpath_active_checkin');
             } catch (e) {}
             setActiveCheckin(null);
-            updateJourney({ step: 3, lotCode: null });
+            updateJourney({ step: 3, lotCode: null, parked: true });
           }
         }}
       />

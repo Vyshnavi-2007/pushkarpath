@@ -239,6 +239,7 @@ function getStaticFallback(endpoint, options = {}) {
           step: 2,
           lotCode: targetLot.code,
           lastParkedLotCode: targetLot.code,
+          parked: true,
           returnCompleted: false,
           enteredAt: nowIso
         }));
@@ -247,6 +248,7 @@ function getStaticFallback(endpoint, options = {}) {
         sessionStorage.setItem('pushkarpath_journey', JSON.stringify({
           ...journey,
           step: 3,
+          parked: true,
           lotCode: null
         }));
       }

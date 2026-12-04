@@ -98,30 +98,20 @@ export default function AdminDashboard() {
 
   return (
     <Layout>
-      {/* Admin Title Bar */}
-      <div className="bg-stone-900 text-white px-4 sm:px-6 lg:px-8 py-5 border-b border-stone-800">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="font-heading font-bold text-xl sm:text-2xl text-white">
-                Command & Nodal Administration Dashboard
-              </h1>
-              <span className="bg-emerald-500/20 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-emerald-500/30">
-                Live Sensor Telemetry
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-4">
+        {/* Quick Parking Controls Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl border border-stone-200 px-4 py-3 shadow-xs">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="font-heading font-bold text-base sm:text-lg text-stone-900">
+              Parking Operations Overview
+            </h1>
+            {config.sampleOccupancy && (
+              <span className="bg-stone-100 text-stone-700 text-xs font-medium px-2.5 py-0.5 rounded-full border border-stone-300">
+                Sample occupancy (demo)
               </span>
-              {/* While sampleOccupancy=true, show a small grey badge */}
-              {config.sampleOccupancy && (
-                <span className="bg-stone-700 text-stone-200 text-xs font-medium px-2.5 py-0.5 rounded-full border border-stone-600">
-                  Sample occupancy (demo)
-                </span>
-              )}
-            </div>
-            <p className="text-stone-400 text-xs sm:text-sm mt-0.5">
-              Unified real-time management for Godavari Pushkaralu 2027 transit operations
-            </p>
+            )}
           </div>
 
-          {/* Quick Shortcuts & Demo Buttons */}
           <div className="flex flex-wrap items-center gap-2">
             {config.demoMode && (
               <>
@@ -130,7 +120,7 @@ export default function AdminDashboard() {
                   onClick={handleLoadSampleOccupancy}
                   disabled={actionLoading}
                   className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-                  title="Set varied sample occupancy pattern across all 36 lots"
+                  title="Set varied sample occupancy pattern across all parking lots"
                 >
                   Load sample occupancy (demo)
                 </button>
@@ -138,7 +128,7 @@ export default function AdminDashboard() {
                   type="button"
                   onClick={handleResetDemoData}
                   disabled={actionLoading}
-                  className="px-3 py-1.5 rounded-lg bg-stone-700 hover:bg-stone-600 text-stone-200 text-xs font-semibold border border-stone-600 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold border border-stone-300 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                   title="Reset all lots to 0 occupied and clear demo pilgrims"
                 >
                   Reset demo data
@@ -147,7 +137,7 @@ export default function AdminDashboard() {
             )}
             <Link
               to="/admin/lots"
-              className="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold flex items-center gap-1.5 border border-stone-700"
+              className="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold flex items-center gap-1.5"
             >
               <MapPin className="w-3.5 h-3.5 text-turmeric" />
               <span>Manage Lots</span>
@@ -164,21 +154,19 @@ export default function AdminDashboard() {
 
         {/* Demo Action Toast Banner */}
         {demoActionMsg && (
-          <div className="max-w-7xl mx-auto mt-3">
-            <div
-              className={`p-2.5 rounded-xl text-xs font-semibold text-center ${
-                demoActionMsg.success
-                  ? 'bg-emerald-950/80 text-emerald-200 border border-emerald-700'
-                  : 'bg-rose-950/80 text-rose-200 border border-rose-700'
-              }`}
-            >
-              {demoActionMsg.text}
-            </div>
+          <div
+            className={`p-2.5 rounded-xl text-xs font-semibold text-center ${
+              demoActionMsg.success
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+                : 'bg-rose-50 text-rose-800 border border-rose-300'
+            }`}
+          >
+            {demoActionMsg.text}
           </div>
         )}
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
         {/* Flat KPI Overview Cards (No Gradients, Left Border Styled) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {/* Card 1: Total Capacity */}
@@ -343,21 +331,13 @@ export default function AdminDashboard() {
           <h2 className="font-heading font-bold text-lg text-stone-900">
             Administrative Modules & Controls
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <Link
               to="/admin/lots"
               className="p-4 bg-white rounded-xl border border-stone-200 hover:border-maroon shadow-xs transition-colors text-center space-y-1.5"
             >
               <MapPin className="w-5 h-5 text-maroon mx-auto" />
               <div className="text-xs font-semibold text-stone-900">Lot Controls</div>
-            </Link>
-
-            <Link
-              to="/admin/ghats"
-              className="p-4 bg-white rounded-xl border border-stone-200 hover:border-teal shadow-xs transition-colors text-center space-y-1.5"
-            >
-              <Compass className="w-5 h-5 text-teal mx-auto" />
-              <div className="text-xs font-semibold text-stone-900">Ghat Master</div>
             </Link>
 
             <Link
