@@ -103,6 +103,8 @@ router.get('/overview', authenticate, authorize('admin'), async (req, res) => {
       totalCapacity,
       totalOccupied,
       totalAvailable,
+      vehiclesParked: totalOccupied,
+      freeSpaces: totalAvailable,
       overallOccupancyPct:
         totalCapacity > 0 ? Math.round((totalOccupied / totalCapacity) * 100) : 0,
       lotsOpen,
@@ -110,6 +112,21 @@ router.get('/overview', authenticate, authorize('admin'), async (req, res) => {
       totalLots: lots.length,
       activeStaff,
       crowdPressure,
+      crowdPressureGhats: crowdPressure.map((g) => ({
+        ghatCode: g.ghatCode,
+        name: g.ghatName,
+        nameTe: g.ghatNameTe,
+        pressure: g.occupancyPct,
+        level: g.indicator,
+        color:
+          g.occupancyPct >= 90
+            ? '#ef4444'
+            : g.occupancyPct >= 75
+            ? '#f97316'
+            : g.occupancyPct >= 50
+            ? '#f59e0b'
+            : '#10b981'
+      })),
       fullestLots,
       todayStats: {
         entries: entriesToday,

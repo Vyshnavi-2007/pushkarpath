@@ -185,16 +185,18 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-xl border border-stone-200 border-l-4 border-l-stone-700 p-5 shadow-xs">
             <div className="text-xs font-medium text-stone-500">Total Capacity</div>
             <div className="font-heading font-bold text-2xl sm:text-3xl text-stone-900 mt-1">
-              {overview?.totalCapacity?.toLocaleString() || '28,500'}
+              {(overview?.totalCapacity ?? 28500).toLocaleString()}
             </div>
-            <div className="text-xs text-stone-500 mt-2">Designated bays across all 54 lots</div>
+            <div className="text-xs text-stone-500 mt-2">
+              Designated bays across all {overview?.totalLots ?? 36} lots
+            </div>
           </div>
 
           {/* Card 2: Vehicles Parked */}
           <div className="bg-white rounded-xl border border-stone-200 border-l-4 border-l-maroon p-5 shadow-xs">
             <div className="text-xs font-medium text-stone-500">Vehicles Parked</div>
             <div className="font-heading font-bold text-2xl sm:text-3xl text-maroon mt-1">
-              {overview?.vehiclesParked?.toLocaleString() || '14,180'}
+              {(overview?.vehiclesParked ?? overview?.totalOccupied ?? 0).toLocaleString()}
             </div>
             <div className="text-xs text-stone-500 mt-2">Active vehicles currently occupying bays</div>
           </div>
@@ -203,7 +205,7 @@ export default function AdminDashboard() {
           <div className="bg-white rounded-xl border border-stone-200 border-l-4 border-l-emerald-600 p-5 shadow-xs">
             <div className="text-xs font-medium text-stone-500">Free Spaces</div>
             <div className="font-heading font-bold text-2xl sm:text-3xl text-emerald-700 mt-1">
-              {overview?.freeSpaces?.toLocaleString() || '14,320'}
+              {(overview?.freeSpaces ?? overview?.totalAvailable ?? 0).toLocaleString()}
             </div>
             <div className="text-xs text-emerald-700 font-medium mt-2">Available for incoming pilgrims</div>
           </div>
@@ -292,28 +294,48 @@ export default function AdminDashboard() {
             </div>
 
             <div className="space-y-4 pt-1">
-              {overview?.crowdPressureGhats?.map((ghat, idx) => (
-                <div key={idx} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-bold text-stone-900 font-heading">{ghat.name}</span>{' '}
-                      <span className="text-teal font-medium font-heading">({ghat.nameTe})</span>
+              {(overview?.crowdPressureGhats || overview?.crowdPressure || []).map((ghat, idx) => {
+                const name = ghat.name || ghat.ghatName || 'Ghat';
+                const nameTe = ghat.nameTe || ghat.ghatNameTe || '';
+                const pressure = Math.min(100, Math.max(0, Number(ghat.pressure ?? ghat.occupancyPct ?? 0)));
+                const level =
+                  ghat.level ||
+                  ghat.indicator ||
+                  (pressure >= 90 ? 'Critical' : pressure >= 75 ? 'High' : pressure >= 50 ? 'Moderate' : 'Low');
+                const color =
+                  ghat.color ||
+                  (pressure >= 90 ? '#ef4444' : pressure >= 75 ? '#f97316' : pressure >= 50 ? '#f59e0b' : '#10b981');
+
+                return (
+                  <div key={ghat.ghatCode || idx} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-bold text-stone-900 font-heading">{name}</span>{' '}
+                        {nameTe && (
+                          <span className="text-teal font-medium font-heading">({nameTe})</span>
+                        )}
+                      </div>
+                      <span className="font-semibold" style={{ color }}>
+                        {pressure}% ({level})
+                      </span>
                     </div>
-                    <span className="font-semibold" style={{ color: ghat.color }}>
-                      {ghat.pressure}% ({ghat.level})
-                    </span>
+                    <div className="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden border border-stone-200">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${pressure}%`,
+                          backgroundColor: color,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden border border-stone-200">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${ghat.pressure}%`,
-                        backgroundColor: ghat.color,
-                      }}
-                    />
-                  </div>
+                );
+              })}
+              {!loading && (overview?.crowdPressureGhats || overview?.crowdPressure || []).length === 0 && (
+                <div className="text-xs text-stone-400 py-6 text-center">
+                  No ghat crowd telemetry available yet.
                 </div>
-              ))}
+              )}
             </div>
           </div>
 

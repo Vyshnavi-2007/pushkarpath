@@ -75,21 +75,32 @@ function getStaticFallback(endpoint, options = {}) {
     const fullestLots = [...staticLots]
       .sort((a, b) => (b.occupied / (b.capacity || 1)) - (a.occupied / (a.capacity || 1)))
       .slice(0, 5);
+    const crowdPressureGhats = FALLBACK_GHATS.map((g) => {
+      const gLots = staticLots.filter((l) => l.nearestGhat === g.code);
+      const cap = gLots.reduce((s, l) => s + (l.capacity || 0), 0);
+      const occ = gLots.reduce((s, l) => s + (l.occupied || 0), 0);
+      const pressure = cap > 0 ? Math.round((occ / cap) * 100) : 35;
+      const level = pressure >= 90 ? 'Critical' : pressure >= 75 ? 'High' : pressure >= 50 ? 'Moderate' : 'Low';
+      const color = pressure >= 90 ? '#ef4444' : pressure >= 75 ? '#f97316' : pressure >= 50 ? '#f59e0b' : '#10b981';
+      return {
+        ghatCode: g.code,
+        name: g.name,
+        nameTe: g.nameTe,
+        pressure,
+        level,
+        color,
+      };
+    }).sort((a, b) => b.pressure - a.pressure);
     return {
       totalCapacity,
       vehiclesParked,
       freeSpaces: Math.max(0, totalCapacity - vehiclesParked),
       lotsOpen,
       lotsClosed,
+      totalLots: staticLots.length,
       activeStaff: staticStaff.filter((s) => s.active !== false).length,
       todayStats: { entries: 4120, exits: 2890, refusals: 145 },
-      crowdPressureGhats: FALLBACK_GHATS.slice(0, 5).map((g, i) => ({
-        name: g.name,
-        nameTe: g.nameTe,
-        pressure: [85, 72, 64, 55, 42][i] || 50,
-        level: i === 0 ? 'High' : i < 3 ? 'Moderate' : 'Normal',
-        color: i === 0 ? '#ef4444' : i < 3 ? '#f59e0b' : '#10b981',
-      })),
+      crowdPressureGhats,
       fullestLots,
     };
   }
